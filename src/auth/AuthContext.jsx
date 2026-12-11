@@ -1,16 +1,23 @@
-/**
- * AuthContext manages the user's authentication state by storing a token,
- * It provides functions for the user to register, log in, and log out,
- * all of which update the token in state.
- */
-
 import { createContext, useContext, useState } from "react";
 
-// import.meta.env allows us to access environment variables,
-// which are defined in a file named .env
 const API = import.meta.env.VITE_API;
 
 const AuthContext = createContext();
+
+async function readToken(response) {
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw Error(
+      result?.message ||
+        `Request failed (${response.status} ${response.statusText})`,
+    );
+  }
+  if (!result?.token) {
+    throw Error("The server did not send back a token.");
+  }
+  return result.token;
+}
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState();
@@ -21,11 +28,7 @@ export function AuthProvider({ children }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(credentials),
     });
-    const result = await response.json();
-    if (!response.ok) {
-      throw Error(result.message);
-    }
-    setToken(result.token);
+    setToken(await readToken(response));
   };
 
   const login = async (credentials) => {
@@ -34,11 +37,7 @@ export function AuthProvider({ children }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(credentials),
     });
-    const result = await response.json();
-    if (!response.ok) {
-      throw Error(result.message);
-    }
-    setToken(result.token);
+    setToken(await readToken(response));
   };
 
   const logout = () => setToken(null);
